@@ -14,7 +14,7 @@ class SpellCorrector:
 
     def correct(self, word: str) -> str:
         cleaned = word.strip()
-        if not cleaned:
+        if not cleaned or cleaned.isdigit():
             return cleaned
 
         symspell = self._correct_with_symspell(cleaned)
@@ -29,7 +29,7 @@ class SpellCorrector:
 
     def suggestions(self, word: str, limit: int = 5) -> list[str]:
         cleaned = word.strip().lower()
-        if not cleaned:
+        if not cleaned or cleaned.isdigit():
             return []
         suggestions: list[str] = []
         if self._symspell is not None:
