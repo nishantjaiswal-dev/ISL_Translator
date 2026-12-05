@@ -146,6 +146,7 @@ class ISLTranslatorApplication:
                 tracking_status=self.state.tracking_status,
                 model_status=self.state.model_status,
                 last_action=self.state.last_action,
+                hold_progress=self.word_builder.hold_progress(),
             )
             key = self.ui.show(rendered)
             if self._handle_key(key):

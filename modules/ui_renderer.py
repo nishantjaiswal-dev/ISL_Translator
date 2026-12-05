@@ -28,6 +28,7 @@ class UIRenderer:
         tracking_status: str,
         model_status: str,
         last_action: str,
+        hold_progress: float = 0.0,
     ):
         import cv2
 
@@ -41,7 +42,9 @@ class UIRenderer:
         self._title(canvas, "ISL Translator", 24, 44)
         y = 88
         y = self._metric(canvas, "Prediction", prediction or "-", y, accent=(79, 214, 172))
+        stable_y = y
         y = self._metric(canvas, "Stable", stable_prediction or "-", y, accent=(96, 165, 250))
+        self._progress_bar(canvas, 24, stable_y + 44, panel_width - 48, hold_progress)
         y = self._metric(canvas, "Confidence", f"{confidence * 100:.1f}%", y)
         y = self._metric(canvas, "FPS", f"{fps:.1f}", y)
         y = self._status(canvas, "Tracking", tracking_status, y)
@@ -115,6 +118,17 @@ class UIRenderer:
             cv2.putText(image, line, (24, line_y), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (241, 245, 249), 2, cv2.LINE_AA)
             line_y += 28
         return line_y + 14
+
+    def _progress_bar(self, image, x: int, y: int, bar_width: int, progress: float) -> None:
+        import cv2
+
+        clamped = min(1.0, max(0.0, progress))
+        height = 6
+        cv2.rectangle(image, (x, y), (x + bar_width, y + height), (51, 65, 85), -1)
+        if clamped > 0.0:
+            fill_width = max(1, int(bar_width * clamped))
+            color = (79, 214, 172) if clamped >= 1.0 else (96, 165, 250)
+            cv2.rectangle(image, (x, y), (x + fill_width, y + height), color, -1)
 
     def _small(self, image, text: str, x: int, y: int, color) -> None:
         import cv2

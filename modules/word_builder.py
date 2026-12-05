@@ -99,6 +99,16 @@ class WordBuilder:
         self.sentence = ""
         self.reset_hold()
 
+    def hold_progress(self, now: float | None = None) -> float:
+        """Return normalized hold-to-commit progress in [0.0, 1.0]."""
+        if self._active_label is None:
+            return 0.0
+        if self._accepted_active or self.hold_time_seconds <= 0:
+            return 1.0
+        current_time = time.monotonic() if now is None else now
+        elapsed = current_time - self._active_since
+        return min(1.0, max(0.0, elapsed / self.hold_time_seconds))
+
     def reset_hold(self) -> None:
         self._active_label = None
         self._active_since = 0.0
