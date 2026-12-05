@@ -3,10 +3,10 @@
 make_test_split.py — Carve an independent, untouched test split out of the raw
 ISL dataset, BEFORE training. Copies (does not move) a random fraction of each
 class's images into a separate folder with the same class-subfolder layout that
-both train_mobilenetv2_colab.py and evaluate_system.py expect.
+both models/ISL_Translator.ipynb and evaluate_system.py expect.
 
 Run this once, right after downloading the Kaggle dataset and before you ever
-call train_mobilenetv2_colab.py on it. Keep the test folder somewhere the
+run models/ISL_Translator.ipynb on it. Keep the test folder somewhere the
 trainer never sees, and use a different seed than the trainer's val_split.
 
 Usage:
@@ -67,7 +67,7 @@ def main() -> None:
     if not args.move:
         print(
             "NOTE: files were only copied, so --source still contains them. "
-            "Make sure train_mobilenetv2_colab.py points at a source that EXCLUDES "
+            "Make sure models/ISL_Translator.ipynb points at a source that EXCLUDES "
             "these held-out images, or re-run with --move."
         )
 

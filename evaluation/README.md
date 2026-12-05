@@ -7,7 +7,7 @@ tables, and figures for your paper's Results section.
 
 ## 1. First, build a real held-out test set (do this before anything else)
 
-`train_mobilenetv2_colab.py` only ever did a **train/validation** split
+`models/ISL_Translator.ipynb` only ever did a **train/validation** split
 (`val_split=0.2`) on one folder — the model's reported `val_accuracy` already
 came from images pulled out of that same pool during training. If you point this
 evaluation script at that same folder again, you are testing on data the model
@@ -41,7 +41,7 @@ this: it runs your images through MediaPipe first, same as the live app.
 ## 2. Run the evaluation
 
 ```bash
-pip install scikit-learn matplotlib   # if not already installed
+pip install -r evaluation/requirements-eval.txt   # if not already installed
 
 # Recommended: full pipeline (detection + crop + classify), matches the live app
 python evaluation/evaluate_system.py \
