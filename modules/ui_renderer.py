@@ -89,8 +89,15 @@ class UIRenderer:
         cv2.putText(image, value[:24], (24, y + 34), cv2.FONT_HERSHEY_DUPLEX, 0.82, accent, 2, cv2.LINE_AA)
         return y + 72
 
+    def _status_color(self, value: str) -> tuple[int, int, int]:
+        """Return green BGR accent for healthy tracking/loaded states, yellow otherwise."""
+        normalized = value.strip().lower()
+        if normalized == "tracking" or normalized.startswith("loaded"):
+            return (79, 214, 172)
+        return (250, 204, 21)
+
     def _status(self, image, label: str, value: str, y: int) -> int:
-        color = (79, 214, 172) if value.lower() in {"tracking", "loaded"} else (250, 204, 21)
+        color = self._status_color(value)
         self._small(image, label.upper(), 24, y, (148, 163, 184))
         import cv2
 
