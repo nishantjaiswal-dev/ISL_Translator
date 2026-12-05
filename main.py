@@ -177,7 +177,11 @@ class ISLTranslatorApplication:
         stable = self.prediction_buffer.add(prediction.label)
         self.state.stable_prediction = stable or ""
         if stable:
-            action = self.word_builder.observe(stable, prediction.confidence)
+            action = self.word_builder.observe(
+                stable,
+                prediction.confidence,
+                spell_corrector=self.spell_corrector,
+            )
             if action:
                 self.state.last_action = action
                 self.logger.info("Accepted gesture %s: %s", stable, action)

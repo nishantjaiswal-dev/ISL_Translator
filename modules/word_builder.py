@@ -28,7 +28,7 @@ class WordBuilder:
         self._clear_set = {label.lower() for label in self.clear_labels}
         self._ignore_set = {label.lower() for label in self.ignore_labels}
 
-    def observe(self, label: str, confidence: float, now: float | None = None) -> str | None:
+    def observe(self, label: str, confidence: float, now: float | None = None, spell_corrector=None) -> str | None:
         del confidence
         now = time.monotonic() if now is None else now
         normalized = label.strip()
@@ -44,9 +44,9 @@ class WordBuilder:
             return None
 
         self._accepted_active = True
-        return self.accept_label(normalized)
+        return self.accept_label(normalized, spell_corrector=spell_corrector)
 
-    def accept_label(self, label: str) -> str | None:
+    def accept_label(self, label: str, spell_corrector=None) -> str | None:
         normalized = label.strip()
         key = normalized.lower()
         if not normalized or key in self._ignore_set:
@@ -55,8 +55,7 @@ class WordBuilder:
             self.delete_last()
             return "Deleted last character"
         if key in self._space_set:
-            self.accept_space()
-            return "Added space"
+            return self.accept_space(spell_corrector=spell_corrector)
         if key in self._clear_set:
             self.clear_all()
             return "Cleared text"
@@ -79,6 +78,7 @@ class WordBuilder:
         return f"Committed {corrected}"
 
     def delete_last(self) -> None:
+        self.reset_hold()
         if self.current_word:
             self.current_word = self.current_word[:-1]
             return
