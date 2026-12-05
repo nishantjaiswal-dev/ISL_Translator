@@ -1,8 +1,10 @@
 ﻿from __future__ import annotations
 
+import argparse
 import sys
 import time
 from dataclasses import dataclass
+from typing import Sequence
 
 import config
 from modules.camera import Camera
@@ -29,11 +31,19 @@ class RuntimeState:
 
 
 class ISLTranslatorApplication:
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        camera_index: int | None = None,
+        confidence_threshold: float | None = None,
+        hold_time: float | None = None,
+        mask_background: bool | None = None,
+        enable_tts: bool = True,
+    ) -> None:
         self.logger = configure_logging()
         self.state = RuntimeState()
+        self.mask_background = mask_background
         self.camera = Camera(
-            index=config.CAMERA_INDEX,
+            index=config.CAMERA_INDEX if camera_index is None else camera_index,
             width=config.FRAME_WIDTH,
             height=config.FRAME_HEIGHT,
             target_fps=config.TARGET_FPS,
@@ -53,27 +63,38 @@ class ISLTranslatorApplication:
             logger=self.logger,
         )
         self.extractor: FeatureExtractor | None = None
-        self.confidence_filter = ConfidenceFilter(config.CONFIDENCE_THRESHOLD)
+        self.confidence_filter = ConfidenceFilter(
+            config.CONFIDENCE_THRESHOLD if confidence_threshold is None else confidence_threshold
+        )
         self.prediction_buffer = PredictionBuffer(
             max_size=config.PREDICTION_BUFFER_SIZE,
             min_votes=config.PREDICTION_MIN_VOTES,
         )
         self.word_builder = WordBuilder(
-            hold_time_seconds=config.LETTER_HOLD_TIME,
+            hold_time_seconds=config.LETTER_HOLD_TIME if hold_time is None else hold_time,
             delete_labels=config.CONTROL_DELETE_LABELS,
             space_labels=config.CONTROL_SPACE_LABELS,
             clear_labels=config.CONTROL_CLEAR_LABELS,
             ignore_labels=config.CONTROL_IGNORE_LABELS,
         )
         self.spell_corrector = SpellCorrector(logger=self.logger)
-        self.tts = TTSEngine(rate=config.TTS_RATE, volume=config.TTS_VOLUME, logger=self.logger)
+        self.tts = TTSEngine(
+            rate=config.TTS_RATE,
+            volume=config.TTS_VOLUME,
+            logger=self.logger,
+            enabled=enable_tts,
+        )
         self.ui = UIRenderer(config.WINDOW_NAME)
 
     def start(self) -> int:
         self.logger.info("Starting ISL Translator")
         try:
             self.classifier.load()
-            self.extractor = FeatureExtractor(self.classifier.metadata.input_shape, logger=self.logger)
+            self.extractor = FeatureExtractor(
+                self.classifier.metadata.input_shape,
+                logger=self.logger,
+                mask_background=self.mask_background,
+            )
             self.state.model_status = f"Loaded model ({len(self.classifier.metadata.labels)} classes)"
             self.logger.info(
                 "Model ready with input_shape=%s output_shape=%s label_count=%s",
@@ -225,8 +246,45 @@ class ISLTranslatorApplication:
         self.ui.close()
 
 
-def main() -> int:
-    return ISLTranslatorApplication().start()
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse runtime configuration overrides from CLI flags."""
+    parser = argparse.ArgumentParser(description="Real-Time Indian Sign Language Translator")
+    parser.add_argument("--camera", type=int, default=config.CAMERA_INDEX, help="Webcam device index")
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=config.CONFIDENCE_THRESHOLD,
+        help="Minimum prediction confidence in [0.0, 1.0]",
+    )
+    parser.add_argument(
+        "--hold-time",
+        type=float,
+        default=config.LETTER_HOLD_TIME,
+        help="Seconds to hold a stable sign before committing it",
+    )
+    parser.add_argument(
+        "--no-mask",
+        action="store_true",
+        help="Disable landmark-based hand background masking",
+    )
+    parser.add_argument(
+        "--no-tts",
+        action="store_true",
+        help="Disable offline text-to-speech engine",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    app = ISLTranslatorApplication(
+        camera_index=args.camera,
+        confidence_threshold=args.threshold,
+        hold_time=args.hold_time,
+        mask_background=not args.no_mask,
+        enable_tts=not args.no_tts,
+    )
+    return app.start()
 
 
 if __name__ == "__main__":

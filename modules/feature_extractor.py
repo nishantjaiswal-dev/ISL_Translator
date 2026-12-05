@@ -26,13 +26,19 @@ class FeatureExtractor:
         self,
         model_input_shape: tuple[int | None, ...] | None = None,
         logger: logging.Logger | None = None,
+        mask_background: bool | None = None,
     ) -> None:
         self.logger = logger
+        self.mask_background = (
+            bool(getattr(config, "MASK_HAND_BACKGROUND", False))
+            if mask_background is None
+            else bool(mask_background)
+        )
         self.config = self._build_config(model_input_shape)
 
     def extract(self, frame, detection: HandDetection) -> np.ndarray:
         crop = self._crop_hand(frame, detection.bbox)
-        if getattr(config, "MASK_HAND_BACKGROUND", False) and detection.landmarks:
+        if self.mask_background and detection.landmarks:
             crop = self._apply_hand_mask(crop, frame.shape[:2], detection)
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
         resized = cv2.resize(gray, self.config.target_size, interpolation=cv2.INTER_AREA)
